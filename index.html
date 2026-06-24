@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6B4A2F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Compost Log">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Compost Turning Log</title>
+<style>
+:root{
+  --bg:#F7F3EC; --surface:#FFFFFF; --surface-2:#FBF8F2;
+  --ink:#2B2520; --ink-soft:#6B6258; --ink-faint:#9A9087;
+  --soil:#6B4A2F; --soil-dark:#4F3722;
+  --moss:#4F6B3F; --moss-dark:#36492C; --moss-bg:#E7EEE2;
+  --clay:#B5562C; --clay-bg:#F5E3DA;
+  --straw:#B5832A; --straw-bg:#F6EBD2;
+  --danger:#A8402A; --danger-bg:#F5DCD5;
+  --line:#E2D9C8; --line-soft:#EEE7D9;
+  --radius:14px; --radius-sm:9px;
+  --shadow:0 1px 2px rgba(43,37,32,0.06), 0 4px 14px rgba(43,37,32,0.05);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px; line-height:1.45;
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+h1,h2,h3{font-weight:800; letter-spacing:-0.01em; margin:0 0 4px;}
+.tabular{font-variant-numeric:tabular-nums;}
+a{color:var(--soil); text-decoration:none;}
+button, input, select, textarea{font-family:inherit; font-size:16px;}
+.appshell{display:flex; flex-direction:column; min-height:100vh;}
+.topbar{
+  background:var(--soil); color:#fff; padding:14px 16px 12px;
+  position:sticky; top:0; z-index:20;
+  padding-top:max(14px, env(safe-area-inset-top));
+}
+.topbar-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+.topbar-title{font-size:19px; font-weight:800; letter-spacing:-0.01em;}
+.topbar-sub{font-size:12px; opacity:0.85; margin-top:2px;}
+.topbar-back{color:#fff; opacity:0.9; font-size:14px; font-weight:600;}
+main{flex:1; padding:14px 14px 90px; max-width:680px; margin:0 auto; width:100%;}
+.bottomnav{
+  position:fixed; bottom:0; left:0; right:0; z-index:30;
+  display:flex; background:var(--surface); border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.navitem{
+  flex:1; text-align:center; padding:9px 2px 8px; font-size:11.5px; font-weight:700;
+  color:var(--ink-faint); display:flex; flex-direction:column; align-items:center; gap:2px;
+}
+.navitem.active{color:var(--soil);}
+.navitem .dot{width:20px; height:20px; border-radius:6px; display:flex; align-items:center; justify-content:center;}
+.navitem.active .dot{background:var(--moss-bg);}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:12px; box-shadow:var(--shadow);}
+.card + .card{margin-top:0;}
+.section-title{font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; color:var(--ink-soft); margin:18px 0 8px;}
+.section-title:first-child{margin-top:0;}
+
+.windrowbar{height:8px; border-radius:6px; margin-bottom:10px; background:linear-gradient(90deg,var(--clay),var(--straw),var(--moss)); position:relative; overflow:hidden;}
+.windrowbar .marker{position:absolute; top:0; bottom:0; right:0; background:var(--bg); }
+
+.lotcard{display:block; margin-bottom:12px;}
+.lotcard-top{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+.lotnum{font-size:18px; font-weight:800; color:var(--soil-dark);}
+.lotmeta{font-size:13px; color:var(--ink-soft); margin-top:2px;}
+.badge{display:inline-block; font-size:11.5px; font-weight:700; padding:3px 8px; border-radius:99px; white-space:nowrap;}
+.badge.compliant{background:var(--moss-bg); color:var(--moss-dark);}
+.badge.progress{background:var(--straw-bg); color:#7A5A18;}
+.badge.none{background:var(--line-soft); color:var(--ink-soft);}
+.badge.cold{background:var(--clay-bg); color:var(--clay);}
+.badge.closed{background:var(--line-soft); color:var(--ink-faint);}
+.statrow{display:flex; gap:14px; margin-top:10px; font-size:13px;}
+.stat{flex:1;}
+.stat .num{font-size:17px; font-weight:800; display:block;}
+.stat .lbl{color:var(--ink-soft); font-size:11.5px;}
+
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  background:var(--soil); color:#fff; border:none; border-radius:10px;
+  padding:11px 16px; font-weight:700; font-size:15px; cursor:pointer;
+  min-height:44px;
+}
+.btn:active{background:var(--soil-dark);}
+.btn.secondary{background:var(--surface-2); color:var(--ink); border:1px solid var(--line);}
+.btn.ghost{background:transparent; color:var(--soil); padding:8px 4px;}
+.btn.danger{background:var(--danger); color:#fff;}
+.btn.small{padding:7px 11px; font-size:13.5px; min-height:36px;}
+.btn.block{width:100%;}
+.btnrow{display:flex; gap:8px; flex-wrap:wrap;}
+
+label{display:block; font-size:13px; font-weight:700; color:var(--ink-soft); margin:12px 0 5px;}
+label:first-child{margin-top:0;}
+input[type=text], input[type=number], input[type=date], select, textarea{
+  width:100%; border:1px solid var(--line); border-radius:9px; padding:10px 11px;
+  background:var(--surface-2); color:var(--ink);
+}
+textarea{min-height:64px; resize:vertical;}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;}
+.row4{display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px;}
+.hint{font-size:12px; color:var(--ink-faint); margin-top:4px;}
+fieldset{border:1px dashed var(--line); border-radius:10px; padding:10px; margin:10px 0;}
+legend{font-size:12px; font-weight:700; color:var(--ink-soft); padding:0 4px;}
+
+table{width:100%; border-collapse:collapse; font-size:13px;}
+th,td{text-align:left; padding:7px 6px; border-bottom:1px solid var(--line-soft);}
+th{font-size:11px; text-transform:uppercase; letter-spacing:0.03em; color:var(--ink-soft); font-weight:700;}
+td.num, th.num{text-align:right; font-variant-numeric:tabular-nums;}
+.tablewrap{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+.empty{text-align:center; padding:30px 16px; color:var(--ink-soft);}
+.empty .big{font-size:32px; display:block; margin-bottom:6px;}
+
+.tabs{display:flex; gap:6px; margin-bottom:12px; overflow-x:auto;}
+.tab{padding:8px 13px; border-radius:99px; font-size:13.5px; font-weight:700; background:var(--surface-2); color:var(--ink-soft); border:1px solid var(--line); white-space:nowrap;}
+.tab.active{background:var(--soil); color:#fff; border-color:var(--soil);}
+
+.compliance-box{border-radius:10px; padding:12px; font-size:13.5px;}
+.compliance-box.compliant{background:var(--moss-bg); color:var(--moss-dark);}
+.compliance-box.progress{background:var(--straw-bg); color:#6E5114;}
+.compliance-box.none, .compliance-box.cold{background:var(--line-soft); color:var(--ink-soft);}
+.compliance-box .line1{font-weight:800; margin-bottom:3px;}
+details{margin-top:8px; font-size:12.5px;}
+details summary{cursor:pointer; font-weight:700; color:inherit;}
+
+.flexrow{display:flex; justify-content:space-between; align-items:center; gap:8px;}
+.del-x{color:var(--danger); font-weight:700; font-size:13px; padding:6px 8px; cursor:pointer;}
+.codepill{display:inline-block; background:var(--line-soft); border-radius:6px; padding:1px 7px; font-size:12px; font-weight:700; font-variant-numeric:tabular-nums;}
+
+.toast{
+  position:fixed; bottom:78px; left:50%; transform:translateX(-50%);
+  background:var(--ink); color:#fff; padding:9px 16px; border-radius:99px;
+  font-size:13.5px; font-weight:600; z-index:50; box-shadow:0 4px 14px rgba(0,0,0,0.25);
+}
+
+.printsheet{background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:18px;}
+.printsheet h2{font-size:17px; margin-bottom:2px;}
+.printsheet .farmline{font-size:12.5px; color:var(--ink-soft);}
+.printsheet .nopline{font-size:11.5px; color:var(--ink-faint); margin-top:2px; margin-bottom:14px;}
+.printgrid{display:grid; grid-template-columns:1fr 1fr; gap:6px 18px; font-size:13px; margin-bottom:6px;}
+.printgrid .k{color:var(--ink-soft); font-weight:700; font-size:11.5px; text-transform:uppercase; letter-spacing:.03em;}
+
+@media (min-width:540px){
+  .row4{grid-template-columns:repeat(4,1fr);}
+}
+
+@media print{
+  .topbar, .bottomnav, .no-print{display:none !important;}
+  body{background:#fff;}
+  main{padding:0; max-width:100%;}
+  .printsheet{border:none; box-shadow:none; padding:0;}
+  table{font-size:11.5px;}
+  th,td{padding:4px;}
+}
+</style>
+</head>
+<body>
+<div class="appshell" id="app"></div>
+
+<script>
+/* ============================ DATA LAYER ============================ */
+const LS_KEY = 'compostLogApp_v1';
+
+function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'id-'+Date.now()+'-'+Math.random().toString(16).slice(2)); }
+function todayISO(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function esc(s){ if(s===undefined||s===null) return ''; return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function defaultState(){
+  return {
+    version:1,
+    farm:{
+      name:'Broadfork Farm, LLC',
+      address:'737 Sunnyside Road, Trout Lake, WA 98650',
+      defaultInitials:'',
+      method:'Aerated Windrow',
+      tempThreshold:131,
+      daysRequired:15,
+      minTurns:5
+    },
+    codes:{
+      compostTypes:[{code:'EXC',label:'Extract Compost'},{code:'HUC',label:'Humus Compost'},{code:'AGC',label:'Agricultural Compost'}],
+      farmLetters:[{code:'B',label:'Broadfork Farm'}],
+      fieldNumbers:[{code:'1',label:'Southeast Field'}],
+      windrowLetters:['A','B','C','D','E','F','G','H']
+    },
+    recipes:[
+      {id:uid(), name:'Spring – Farm Rows', notes:'2 dairy run/carcass mix – 75 yds; 1 mulch compost – 35 yds'},
+      {id:uid(), name:'Fall – Farm Rows', notes:'1 Ag compost – 50 yds'},
+      {id:uid(), name:'Field Rows', notes:'1 row Ag compost – 35 yds (purchased materials to upgrade)'}
+    ],
+    lots:[]
+  };
+}
+
+var STATE = null;
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    STATE = raw ? JSON.parse(raw) : defaultState();
+    if(!STATE.recipes) STATE.recipes = [];
+    if(!STATE.codes) STATE.codes = defaultState().codes;
+    if(!STATE.lots) STATE.lots = [];
+  }catch(e){
+    console.error('Failed to load saved data, starting fresh.', e);
+    STATE = defaultState();
+  }
+}
+function saveState(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(STATE)); }
+  catch(e){ alert('Could not save — your browser storage may be full. Export a backup soon.'); }
+}
+function getLot(id){ return STATE.lots.find(l=>l.id===id); }
+
+/* ============================ HELPERS ============================ */
+function parseISO(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,(m||1)-1,d||1); }
+function daysBetween(a,b){ return Math.round((parseISO(b)-parseISO(a))/86400000); }
+function fmtDate(s){ if(!s) return '—'; const d=parseISO(s); return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+function fmtDateShort(s){ if(!s) return '—'; const d=parseISO(s); return d.toLocaleDateString('en-US',{month:'numeric',day:'numeric'}); }
+function ageInDays(lot){
+  const end = lot.closedDate || todayISO();
+  return Math.max(0, daysBetween(lot.dateStarted, end)) + 1;
+}
+function sumTurns(lot){ return (lot.logs||[]).reduce((s,l)=>s+(Number(l.turnCount)||0),0); }
+function lastLog(lot){ const logs=(lot.logs||[]).slice().sort((a,b)=> a.date<b.date?1:-1); return logs[0]||null; }
+function avgOf(l){
+  const temps=[l.tempE,l.tempM,l.tempW].filter(v=>v!==null && v!=='' && v!==undefined).map(Number).filter(v=>!isNaN(v));
+  if(!temps.length) return null;
+  return temps.reduce((a,b)=>a+b,0)/temps.length;
+}
+function downloadBlob(filename, mime, content){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+}
+function toast(msg){
+  const t = document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 1800);
+}
+function csvEscape(v){
+  v = (v===undefined||v===null) ? '' : String(v);
+  if(/[",\n]/.test(v)) return '"'+v.replace(/"/g,'""')+'"';
+  return v;
+}
+
+/* ============================ COMPLIANCE ENGINE ============================ */
+// Finds the longest unbroken calendar span where logged average temp stayed at/above
+// the threshold, then checks whether that span covers enough days with enough turns.
+// This is a practical decision-support calculation, not a legal compliance certification —
+// see the in-app "How this is calculated" note for the methodology shown to the user.
+function computeCompliance(lot){
+  const f = STATE.farm;
+  const threshold = Number(f.tempThreshold)||131;
+  const daysRequired = Number(f.daysRequired)||15;
+  const minTurns = Number(f.minTurns)||5;
+
+  const days = (lot.logs||[])
+    .map(l=>{ const avg=avgOf(l); return avg===null ? null : {date:l.date, avg, turnCount:Number(l.turnCount)||0}; })
+    .filter(Boolean)
+    .sort((a,b)=> a.date<b.date?-1:(a.date>b.date?1:0));
+
+  if(!days.length) return {status:'none', message:'No temperature readings logged yet.'};
+
+  let bestSpan=null, curStart=null, curEnd=null, curReadings=[];
+  function closeSpan(){
+    if(curStart!==null){
+      const span={start:curStart, end:curEnd, readings:curReadings, lengthDays:daysBetween(curStart,curEnd)+1};
+      if(!bestSpan || span.lengthDays>bestSpan.lengthDays) bestSpan=span;
+    }
+    curStart=null; curEnd=null; curReadings=[];
+  }
+  for(const d of days){
+    if(d.avg>=threshold){
+      if(curStart===null) curStart=d.date;
+      curEnd=d.date; curReadings.push(d);
+    } else { closeSpan(); }
+  }
+  closeSpan();
+
+  if(!bestSpan) return {status:'cold', message:'No readings have reached '+threshold+'°F yet.'};
+
+  const turnsInSpan = (lot.logs||[]).reduce((sum,l)=> (l.date>=bestSpan.start && l.date<=bestSpan.end) ? sum+(Number(l.turnCount)||0) : sum, 0);
+  const gapFlag = bestSpan.readings.length < (bestSpan.lengthDays - 3);
+
+  if(bestSpan.lengthDays>=daysRequired && turnsInSpan>=minTurns){
+    return {status:'compliant', span:bestSpan, turnsInSpan, gapFlag, threshold, daysRequired, minTurns,
+      message:`Sustained ${threshold}°F+ from ${fmtDate(bestSpan.start)} to ${fmtDate(bestSpan.end)} (${bestSpan.lengthDays} days) with ${turnsInSpan} turns logged in that window.`};
+  }
+  return {status:'progress', span:bestSpan, turnsInSpan, gapFlag, threshold, daysRequired, minTurns,
+    message:`Best run so far: ${bestSpan.lengthDays}/${daysRequired} days ≥${threshold}°F · ${turnsInSpan}/${minTurns} turns in that window.`};
+}
+function complianceBadge(c){
+  const map={compliant:'✓ Compliant', progress:'In progress', none:'No data', cold:'Below temp'};
+  return `<span class="badge ${c.status}">${map[c.status]||c.status}</span>`;
+}
+
+/* ============================ LOT NUMBER BUILDER ============================ */
+function buildLotNumber(p){ return `${p.compostType}-${p.farmLetter}${p.fieldNumber}${p.organic}${p.year}${p.windrowLetter}`; }
+function yearCodeFromDate(iso){ return iso ? iso.slice(2,4) : new Date().getFullYear().toString().slice(2); }
+
+/* ============================ ROUTER ============================ */
+function currentRoute(){
+  const raw = location.hash || '#/dashboard';
+  const parts = raw.slice(2).split('/');
+  return {view:parts[0]||'dashboard', id:parts[1], sub:parts[2]};
+}
+function nav(h){ location.hash = h; }
+function rerender(){ route(); }
+function route(){
+  const {view,id,sub} = currentRoute();
+  let title='Compost Log', back=null, body='';
+  try{
+    if(view==='dashboard'){ title='Dashboard'; body=viewDashboard(); }
+    else if(view==='new'){ title='Start New Windrow'; back='#/dashboard'; body=viewNewLot(); }
+    else if(view==='lot'){
+      const lot=getLot(id);
+      if(!lot){ body=`<div class="empty">Lot not found.</div>`; back='#/dashboard'; }
+      else if(sub==='print'){ title='Audit Report'; back='#/lot/'+id; body=viewPrint(lot); }
+      else { title=lot.lotNumber; back='#/dashboard'; body=viewLotDetail(lot, sub||'log'); }
+    }
+    else if(view==='archive'){ title='All Lots'; body=viewArchive(); }
+    else if(view==='settings'){ title='Settings'; body=viewSettings(); }
+    else { title='Dashboard'; body=viewDashboard(); }
+  }catch(e){
+    console.error(e);
+    body = `<div class="card"><b>Something went wrong rendering this screen.</b><div class="hint">${esc(e.message)}</div></div>`;
+  }
+
+  document.getElementById('app').innerHTML = `
+    <header class="topbar">
+      <div class="topbar-row">
+        <div>
+          ${back?`<a href="${back}" class="topbar-back">‹ Back</a>`:''}
+          <div class="topbar-title">${esc(title)}</div>
+        </div>
+      </div>
+      <div class="topbar-sub">${esc(STATE.farm.name)}</div>
+    </header>
+    <main>${body}</main>
+    <nav class="bottomnav no-print">
+      <a href="#/dashboard" class="navitem ${view==='dashboard'?'active':''}"><span class="dot">▦</span>Dashboard</a>
+      <a href="#/new" class="navitem ${view==='new'?'active':''}"><span class="dot">＋</span>New Lot</a>
+      <a href="#/archive" class="navitem ${view==='archive'?'active':''}"><span class="dot">☷</span>Archive</a>
+      <a href="#/settings" class="navitem ${view==='settings'?'active':''}"><span class="dot">⚙</span>Settings</a>
+    </nav>
+  `;
+  window.scrollTo(0,0);
+  if(view==='new') refreshLotPreview();
+  if(view==='archive') renderArchiveList();
+}
+window.addEventListener('hashchange', route);
+window.addEventListener('DOMContentLoaded', ()=>{ loadState(); route(); registerSW(); });
+
+/* ============================ VIEW: DASHBOARD ============================ */
+function viewDashboard(){
+  const active = STATE.lots.filter(l=>l.status!=='closed').sort((a,b)=> b.dateStarted.localeCompare(a.dateStarted));
+  const closed = STATE.lots.filter(l=>l.status==='closed');
+  if(!STATE.lots.length){
+    return `<div class="empty"><span class="big">🌱</span><b>No windrows yet</b><div class="hint">Start your first lot to begin logging temperatures and turns.</div>
+      <div style="margin-top:14px"><a class="btn" href="#/new">+ Start New Windrow</a></div></div>`;
+  }
+  let html = `<div class="btnrow" style="margin-bottom:14px;"><a class="btn block" href="#/new">+ Start New Windrow</a></div>`;
+  if(active.length){
+    html += `<div class="section-title">Active (${active.length})</div>`;
+    html += active.map(lotCard).join('');
+  } else {
+    html += `<div class="empty">No active windrows. <a href="#/new">Start one →</a></div>`;
+  }
+  if(closed.length){
+    html += `<div class="section-title">Recently closed</div>`;
+    html += closed.slice(0,3).map(lotCard).join('');
+    html += `<div style="text-align:center;margin-top:6px;"><a href="#/archive" class="btn ghost">View full archive →</a></div>`;
+  }
+  return html;
+}
+function lotCard(lot){
+  const c = computeCompliance(lot);
+  const last = lastLog(lot);
+  const lastAvg = last ? avgOf(last) : null;
+  return `<a class="lotcard" href="#/lot/${lot.id}">
+    <div class="card">
+      <div class="windrowbar"></div>
+      <div class="lotcard-top">
+        <div>
+          <div class="lotnum">${esc(lot.lotNumber)}</div>
+          <div class="lotmeta">Started ${fmtDate(lot.dateStarted)} · Day ${ageInDays(lot)} · ${esc(lot.locationNote||lot.method||'')}</div>
+        </div>
+        ${lot.status==='closed' ? '<span class="badge closed">Closed</span>' : complianceBadge(c)}
+      </div>
+      <div class="statrow">
+        <div class="stat"><span class="num tabular">${lastAvg!==null?Math.round(lastAvg)+'°F':'—'}</span><span class="lbl">${last?fmtDateShort(last.date):'no readings'}</span></div>
+        <div class="stat"><span class="num tabular">${sumTurns(lot)}</span><span class="lbl">total turns</span></div>
+        <div class="stat"><span class="num tabular">${(lot.distributions||[]).reduce((s,d)=>s+(Number(d.qty)||0),0)}</span><span class="lbl">yds distributed</span></div>
+      </div>
+    </div>
+  </a>`;
+}
+
+/* ============================ VIEW: NEW LOT ============================ */
+function codeOptions(list, valField, labelField, selected){
+  return list.map(o=>`<option value="${esc(o[valField])}" ${o[valField]===selected?'selected':''}>${esc(o[valField])} — ${esc(o[labelField])}</option>`).join('');
+}
+function viewNewLot(){
+  const c = STATE.codes;
+  const today = todayISO();
+  const yearCode = yearCodeFromDate(today);
+  const recipesHtml = STATE.recipes.length ? STATE.recipes.map(r=>
+    `<div class="flexrow" style="margin-bottom:6px;"><div><b>${esc(r.name)}</b><div class="hint">${esc(r.notes)}</div></div>
+     <button type="button" class="btn small secondary" onclick="copyRecipeToNotes('${r.id}')">Use</button></div>`
+  ).join('') : `<div class="hint">No saved recipes yet — add some in Settings.</div>`;
+
+  return `
+  <form onsubmit="handleCreateLot(event); return false;">
+    <div class="card">
+      <div class="section-title">Lot Number</div>
+      <label><input type="checkbox" id="manualLotNum" onchange="toggleManualLotNum()"> Type lot number manually instead</label>
+      <div id="builderBlock">
+        <div class="row3">
+          <div><label>Compost Type</label><select id="f_compostType">${codeOptions(c.compostTypes,'code','label',c.compostTypes[0]?.code)}</select></div>
+          <div><label>Farm</label><select id="f_farmLetter">${codeOptions(c.farmLetters,'code','label',c.farmLetters[0]?.code)}</select></div>
+          <div><label>Field #</label><select id="f_fieldNumber">${codeOptions(c.fieldNumbers,'code','label',c.fieldNumbers[0]?.code)}</select></div>
+        </div>
+        <div class="row3">
+          <div><label>Organic?</label><select id="f_organic"><option value="O">O — Organic</option><option value="N">N — Non-organic</option></select></div>
+          <div><label>Year</label><input type="text" id="f_year" value="${yearCode}" maxlength="2"></div>
+          <div><label>Windrow Letter</label><select id="f_windrowLetter">${c.windrowLetters.map(w=>`<option value="${w}">${w}</option>`).join('')}</select></div>
+        </div>
+        <div class="hint">Preview: <span class="codepill" id="lotPreview">—</span></div>
+      </div>
+      <div id="manualBlock" style="display:none;">
+        <label>Lot Number</label>
+        <input type="text" id="f_manualLotNumber" placeholder="e.g. HUC-B1O26A">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Windrow Info</div>
+      <label>Date Started</label><input type="date" id="f_dateStarted" value="${today}">
+      <label>Composting Method</label><input type="text" id="f_method" value="${esc(STATE.farm.method)}">
+      <label>Row / Location Note</label><input type="text" id="f_location" placeholder="e.g. Row G, south yard">
+    </div>
+
+    <div class="card">
+      <div class="section-title">Initial Feedstocks (build recipe)</div>
+      <div class="hint" style="margin-bottom:8px;">Up to 6 ingredients — leave extra rows blank.</div>
+      ${[0,1,2,3,4,5].map(i=>`
+        <fieldset><legend>Ingredient ${i+1}</legend>
+          <div class="row4">
+            <input type="text" placeholder="Material" id="fs_mat_${i}">
+            <input type="text" inputmode="decimal" placeholder="Qty" id="fs_qty_${i}">
+            <select id="fs_unit_${i}"><option>yards</option><option>tons</option><option>bales</option><option>gallons</option><option>lbs</option><option>each</option></select>
+            <input type="text" placeholder="Source" id="fs_src_${i}">
+          </div>
+        </fieldset>`).join('')}
+    </div>
+
+    <div class="card">
+      <div class="section-title">Notes</div>
+      <textarea id="f_notes" placeholder="Anything worth noting about this build..."></textarea>
+      <details style="margin-top:10px;"><summary>Saved recipes (reference)</summary><div style="margin-top:8px;">${recipesHtml}</div></details>
+    </div>
+
+    <button class="btn block" type="submit">Create Lot</button>
+  </form>
+  `;
+}
+function toggleManualLotNum(){
+  const manual = document.getElementById('manualLotNum').checked;
+  document.getElementById('builderBlock').style.display = manual?'none':'block';
+  document.getElementById('manualBlock').style.display = manual?'block':'none';
+}
+function refreshLotPreview(){
+  const el = document.getElementById('lotPreview');
+  if(!el) return;
+  const p = {
+    compostType: document.getElementById('f_compostType').value,
+    farmLetter: document.getElementById('f_farmLetter').value,
+    fieldNumber: document.getElementById('f_fieldNumber').value,
+    organic: document.getElementById('f_organic').value,
+    year: document.getElementById('f_year').value,
+    windrowLetter: document.getElementById('f_windrowLetter').value
+  };
+  el.textContent = buildLotNumber(p);
+  ['f_compostType','f_farmLetter','f_fieldNumber','f_organic','f_windrowLetter'].forEach(id=>{
+    const node = document.getElementById(id);
+    if(node && !node._bound){ node.addEventListener('change', refreshLotPreview); node._bound=true; }
+  });
+  const yearNode = document.getElementById('f_year');
+  if(yearNode && !yearNode._bound){ yearNode.addEventListener('input', refreshLotPreview); yearNode._bound=true; }
+  const dateNode = document.getElementById('f_dateStarted');
+  if(dateNode && !dateNode._dateBound){
+    dateNode.addEventListener('change', ()=>{
+      if(!yearNode._manuallyEdited) yearNode.value = yearCodeFromDate(dateNode.value);
+      refreshLotPreview();
+    });
+    dateNode._dateBound = true;
+  }
+  if(yearNode && !yearNode._editFlagBound){
+    yearNode.addEventListener('input', ()=>{ yearNode._manuallyEdited = true; });
+    yearNode._editFlagBound = true;
+  }
+}
+function copyRecipeToNotes(id){
+  const r = STATE.recipes.find(x=>x.id===id); if(!r) return;
+  const notesEl = document.getElementById('f_notes');
+  notesEl.value = (notesEl.value ? notesEl.value+'\n' : '') + r.name + ': ' + r.notes;
+}
+function handleCreateLot(e){
+  const manual = document.getElementById('manualLotNum').checked;
+  const dateStarted = document.getElementById('f_dateStarted').value || todayISO();
+  let lotNumber, compostType='', farmLetter='', fieldNumber='', organic='', year='', windrowLetter='';
+  if(manual){
+    lotNumber = document.getElementById('f_manualLotNumber').value.trim();
+    if(!lotNumber){ alert('Enter a lot number.'); return; }
+  } else {
+    compostType = document.getElementById('f_compostType').value;
+    farmLetter = document.getElementById('f_farmLetter').value;
+    fieldNumber = document.getElementById('f_fieldNumber').value;
+    organic = document.getElementById('f_organic').value;
+    year = document.getElementById('f_year').value;
+    windrowLetter = document.getElementById('f_windrowLetter').value;
+    lotNumber = buildLotNumber({compostType,farmLetter,fieldNumber,organic,year,windrowLetter});
+  }
+  if(STATE.lots.some(l=>l.lotNumber===lotNumber)){
+    if(!confirm(`Lot number "${lotNumber}" already exists. Use it again anyway?`)) return;
+  }
+  const feedstocks=[];
+  for(let i=0;i<6;i++){
+    const mat=document.getElementById('fs_mat_'+i).value.trim();
+    if(!mat) continue;
+    feedstocks.push({
+      id:uid(), material:mat,
+      qty:document.getElementById('fs_qty_'+i).value.trim(),
+      unit:document.getElementById('fs_unit_'+i).value,
+      source:document.getElementById('fs_src_'+i).value.trim()
+    });
+  }
+  const lot = {
+    id:uid(), lotNumber, compostType, farmLetter, fieldNumber, organic, year, windrowLetter,
+    dateStarted, method:document.getElementById('f_method').value.trim()||STATE.farm.method,
+    locationNote:document.getElementById('f_location').value.trim(),
+    notes:document.getElementById('f_notes').value.trim(),
+    feedstocks, additions:[], logs:[], distributions:[],
+    blend:null, status:'active', closedDate:null, closingNotes:''
+  };
+  STATE.lots.push(lot);
+  saveState();
+  toast('Lot created');
+  nav('#/lot/'+lot.id);
+}
+
+/* ============================ VIEW: LOT DETAIL ============================ */
+function viewLotDetail(lot, sub){
+  const c = computeCompliance(lot);
+  const tabs = [['log','Log'],['feedstocks','Feedstocks'],['distribution','Distribution'],['close','Close-out']];
+  const tabsHtml = `<div class="tabs no-print">${tabs.map(([k,l])=>`<a class="tab ${sub===k?'active':''}" href="#/lot/${lot.id}/${k}">${l}</a>`).join('')}</div>`;
+
+  let head = `
+    <div class="card">
+      <div class="flexrow">
+        <div>
+          <div class="lotnum">${esc(lot.lotNumber)}</div>
+          <div class="lotmeta">Started ${fmtDate(lot.dateStarted)} · Day ${ageInDays(lot)} · ${esc(lot.method||'')}</div>
+          ${lot.locationNote?`<div class="lotmeta">${esc(lot.locationNote)}</div>`:''}
+        </div>
+        ${lot.status==='closed'?'<span class="badge closed">Closed</span>':complianceBadge(c)}
+      </div>
+      <div class="compliance-box ${c.status}" style="margin-top:10px;">
+        <div class="line1">${c.status==='compliant'?'Meets time/temperature/turning standard':(c.status==='progress'?'Not yet compliant':'No qualifying readings yet')}</div>
+        <div>${esc(c.message)}</div>
+        ${c.gapFlag?'<div style="margin-top:4px;">⚠️ There are gaps of more than 3 days without a reading inside this window — log more often to keep this evidence solid.</div>':''}
+        <details><summary>How this is calculated</summary>
+          <div style="margin-top:6px;">Looks for the longest run of consecutive days where the average of your logged temperature probes stayed at or above ${esc(STATE.farm.tempThreshold)}°F, with no reading below that threshold inside the run. If that run reaches ${esc(STATE.farm.daysRequired)} days and at least ${esc(STATE.farm.minTurns)} turns were logged within it, it's marked compliant. This is a record-keeping aid, not an official compliance determination.</div>
+        </details>
+      </div>
+      <div class="btnrow no-print" style="margin-top:12px;">
+        <a class="btn small secondary" href="#/lot/${lot.id}/print">📄 Print / Export Report</a>
+      </div>
+    </div>
+    ${tabsHtml}
+  `;
+
+  let body='';
+  if(sub==='feedstocks') body = lotFeedstocksTab(lot);
+  else if(sub==='distribution') body = lotDistributionTab(lot);
+  else if(sub==='close') body = lotCloseTab(lot);
+  else body = lotLogTab(lot);
+
+  return head + body;
+}
+
+function lotLogTab(lot){
+  const rows = (lot.logs||[]).slice().sort((a,b)=> b.date.localeCompare(a.date));
+  return `
+  <div class="card">
+    <div class="section-title">Add Reading</div>
+    <form onsubmit="handleAddLog(event,'${lot.id}'); return false;">
+      <div class="row2">
+        <div><label>Date</label><input type="date" id="lg_date" value="${todayISO()}"></div>
+        <div><label>Initials</label><input type="text" id="lg_init" value="${esc(STATE.farm.defaultInitials)}"></div>
+      </div>
+      <label>Temperature (°F) — East / Middle / West</label>
+      <div class="row3">
+        <input type="number" inputmode="decimal" placeholder="East" id="lg_te">
+        <input type="number" inputmode="decimal" placeholder="Middle" id="lg_tm">
+        <input type="number" inputmode="decimal" placeholder="West" id="lg_tw">
+      </div>
+      <div class="hint">Leave any blank for a quick single-probe reading.</div>
+      <div class="row2">
+        <div><label>Times Turned (this entry)</label><input type="number" id="lg_turns" value="0" min="0"></div>
+        <div><label>Watered</label><input type="text" id="lg_water" placeholder="e.g. yes / 50 gal"></div>
+      </div>
+      <label>Notes</label><textarea id="lg_notes" placeholder="Pile quality, odor, foreign material, equipment, etc."></textarea>
+      <button class="btn block" type="submit" style="margin-top:10px;">Add Entry</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="section-title">History (${rows.length})</div>
+    ${rows.length ? `<div class="tablewrap"><table>
+      <tr><th>Date</th><th class="num">Day</th><th class="num">E</th><th class="num">M</th><th class="num">W</th><th class="num">Avg</th><th class="num">Turns</th><th>Init.</th><th></th></tr>
+      ${rows.map(r=>{
+        const avg=avgOf(r);
+        return `<tr>
+          <td>${fmtDateShort(r.date)}</td>
+          <td class="num">${daysBetween(lot.dateStarted,r.date)+1}</td>
+          <td class="num">${r.tempE||''}</td><td class="num">${r.tempM||''}</td><td class="num">${r.tempW||''}</td>
+          <td class="num"><b>${avg!==null?Math.round(avg*10)/10:''}</b></td>
+          <td class="num">${r.turnCount||0}</td>
+          <td>${esc(r.initials)}</td>
+          <td><span class="del-x no-print" onclick="deleteLog('${lot.id}','${r.id}')">✕</span></td>
+        </tr>${r.notes?`<tr><td colspan="9" style="color:var(--ink-soft);font-style:italic;">${esc(r.notes)}${r.wateredNote?' · Watered: '+esc(r.wateredNote):''}</td></tr>`:(r.wateredNote?`<tr><td colspan="9" style="color:var(--ink-soft);font-style:italic;">Watered: ${esc(r.wateredNote)}</td></tr>`:'')}`;
+      }).join('')}
+    </table></div>` : `<div class="empty">No readings logged yet.</div>`}
+  </div>`;
+}
+function handleAddLog(e, lotId){
+  const lot = getLot(lotId);
+  const entry = {
+    id:uid(), date:document.getElementById('lg_date').value || todayISO(),
+    tempE:document.getElementById('lg_te').value, tempM:document.getElementById('lg_tm').value, tempW:document.getElementById('lg_tw').value,
+    turnCount:document.getElementById('lg_turns').value || 0,
+    wateredNote:document.getElementById('lg_water').value.trim(),
+    notes:document.getElementById('lg_notes').value.trim(),
+    initials:document.getElementById('lg_init').value.trim()
+  };
+  if(!entry.tempE && !entry.tempM && !entry.tempW && !entry.notes && !Number(entry.turnCount)){
+    alert('Add at least a temperature reading, turn count, or note.'); return;
+  }
+  lot.logs.push(entry);
+  saveState(); toast('Entry added'); rerender();
+}
+function deleteLog(lotId, logId){
+  if(!confirm('Delete this log entry?')) return;
+  const lot = getLot(lotId);
+  lot.logs = lot.logs.filter(l=>l.id!==logId);
+  saveState(); rerender();
+}
+
+function lotFeedstocksTab(lot){
+  const initRows = (lot.feedstocks||[]).map(f=>`<tr><td>${esc(f.material)}</td><td class="num">${esc(f.qty)}</td><td>${esc(f.unit)}</td><td>${esc(f.source)}</td></tr>`).join('');
+  const addRows = (lot.additions||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(a=>`
+    <tr><td>${fmtDateShort(a.date)}</td><td>${esc(a.material)}</td><td class="num">${esc(a.qty)}</td><td>${esc(a.unit)}</td><td>${esc(a.source)}</td>
+    <td><span class="del-x no-print" onclick="deleteAddition('${lot.id}','${a.id}')">✕</span></td></tr>
+    ${a.notes?`<tr><td colspan="6" style="color:var(--ink-soft);font-style:italic;">${esc(a.notes)}</td></tr>`:''}`).join('');
+  return `
+  <div class="card">
+    <div class="section-title">Initial Build Recipe</div>
+    ${initRows ? `<div class="tablewrap"><table><tr><th>Material</th><th class="num">Qty</th><th>Unit</th><th>Source</th></tr>${initRows}</table></div>` : '<div class="empty">No feedstocks recorded.</div>'}
+    ${lot.notes?`<div class="hint" style="margin-top:8px;">${esc(lot.notes)}</div>`:''}
+  </div>
+  <div class="card">
+    <div class="section-title">Add a Later Addition</div>
+    <div class="hint" style="margin-bottom:8px;">E.g. soil added two weeks after the build.</div>
+    <form onsubmit="handleAddAddition(event,'${lot.id}'); return false;">
+      <div class="row2"><div><label>Date</label><input type="date" id="ad_date" value="${todayISO()}"></div><div><label>Material</label><input type="text" id="ad_mat" placeholder="e.g. soil"></div></div>
+      <div class="row2"><div><label>Qty</label><input type="text" inputmode="decimal" id="ad_qty"></div><div><label>Unit</label><select id="ad_unit"><option>yards</option><option>tons</option><option>bales</option><option>gallons</option><option>lbs</option><option>each</option></select></div></div>
+      <label>Source</label><input type="text" id="ad_src">
+      <label>Notes</label><textarea id="ad_notes"></textarea>
+      <button class="btn block" type="submit" style="margin-top:10px;">Add</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="section-title">Additions Log (${(lot.additions||[]).length})</div>
+    ${addRows ? `<div class="tablewrap"><table><tr><th>Date</th><th>Material</th><th class="num">Qty</th><th>Unit</th><th>Source</th><th></th></tr>${addRows}</table></div>` : '<div class="empty">No additions logged.</div>'}
+  </div>`;
+}
+function handleAddAddition(e, lotId){
+  const lot=getLot(lotId);
+  const mat = document.getElementById('ad_mat').value.trim();
+  if(!mat){ alert('Enter a material.'); return; }
+  lot.additions.push({id:uid(), date:document.getElementById('ad_date').value||todayISO(), material:mat,
+    qty:document.getElementById('ad_qty').value.trim(), unit:document.getElementById('ad_unit').value,
+    source:document.getElementById('ad_src').value.trim(), notes:document.getElementById('ad_notes').value.trim()});
+  saveState(); toast('Addition logged'); rerender();
+}
+function deleteAddition(lotId, addId){
+  if(!confirm('Delete this addition?')) return;
+  const lot=getLot(lotId); lot.additions=lot.additions.filter(a=>a.id!==addId); saveState(); rerender();
+}
+
+function lotDistributionTab(lot){
+  const rows = (lot.distributions||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  const total = rows.reduce((s,d)=>s+(Number(d.qty)||0),0);
+  return `
+  <div class="card">
+    <div class="section-title">Record Distribution</div>
+    <form onsubmit="handleAddDist(event,'${lot.id}'); return false;">
+      <div class="row2"><div><label>Date</label><input type="date" id="ds_date" value="${todayISO()}"></div><div><label>Recipient</label><input type="text" id="ds_recip" placeholder="Name or business"></div></div>
+      <div class="row2"><div><label>Qty</label><input type="text" inputmode="decimal" id="ds_qty"></div><div><label>Unit</label><select id="ds_unit"><option>yards</option><option>tons</option><option>bags</option></select></div></div>
+      <label>Notes</label><textarea id="ds_notes" placeholder="e.g. picked up, delivered, compost type sold"></textarea>
+      <button class="btn block" type="submit" style="margin-top:10px;">Add</button>
+    </form>
+  </div>
+  <div class="card">
+    <div class="section-title">Distribution Log — ${total} total</div>
+    ${rows.length ? `<div class="tablewrap"><table><tr><th>Date</th><th>Recipient</th><th class="num">Qty</th><th>Unit</th><th></th></tr>
+      ${rows.map(d=>`<tr><td>${fmtDateShort(d.date)}</td><td>${esc(d.recipient)}</td><td class="num">${esc(d.qty)}</td><td>${esc(d.unit)}</td>
+      <td><span class="del-x no-print" onclick="deleteDist('${lot.id}','${d.id}')">✕</span></td></tr>
+      ${d.notes?`<tr><td colspan="5" style="color:var(--ink-soft);font-style:italic;">${esc(d.notes)}</td></tr>`:''}`).join('')}
+      </table></div>` : '<div class="empty">Nothing distributed yet.</div>'}
+  </div>`;
+}
+function handleAddDist(e, lotId){
+  const lot=getLot(lotId);
+  const recip = document.getElementById('ds_recip').value.trim();
+  if(!recip){ alert('Enter a recipient.'); return; }
+  lot.distributions.push({id:uid(), date:document.getElementById('ds_date').value||todayISO(), recipient:recip,
+    qty:document.getElementById('ds_qty').value.trim(), unit:document.getElementById('ds_unit').value,
+    notes:document.getElementById('ds_notes').value.trim()});
+  saveState(); toast('Distribution logged'); rerender();
+}
+function deleteDist(lotId, dId){
+  if(!confirm('Delete this distribution record?')) return;
+  const lot=getLot(lotId); lot.distributions=lot.distributions.filter(d=>d.id!==dId); saveState(); rerender();
+}
+
+function lotCloseTab(lot){
+  const others = STATE.lots.filter(l=>l.id!==lot.id);
+  return `
+  <div class="card">
+    <div class="section-title">Status</div>
+    <select id="cl_status" onchange="handleStatusChange('${lot.id}')">
+      ${['active','curing','cured','sold_out','closed'].map(s=>`<option value="${s}" ${lot.status===s?'selected':''}>${s.replace('_',' ')}</option>`).join('')}
+    </select>
+  </div>
+  <div class="card">
+    <div class="section-title">Blend Record</div>
+    <div class="hint" style="margin-bottom:8px;">If this lot's material was blended into another active windrow.</div>
+    ${lot.blend ? `<div class="hint"><b>Recorded:</b> blended into ${esc(lot.blend.otherLotNumber)} on ${fmtDate(lot.blend.date)}${lot.blend.notes?' — '+esc(lot.blend.notes):''}
+      <div><span class="del-x" onclick="clearBlend('${lot.id}')">✕ Remove record</span></div></div>` : `
+    <form onsubmit="handleBlend(event,'${lot.id}'); return false;">
+      <label>Date</label><input type="date" id="bl_date" value="${todayISO()}">
+      <label>Target Lot</label>
+      <select id="bl_target"><option value="">— choose existing lot —</option>${others.map(o=>`<option value="${o.lotNumber}">${esc(o.lotNumber)}</option>`).join('')}</select>
+      <div class="hint">or type a lot number not in this list:</div>
+      <input type="text" id="bl_target_manual" placeholder="Lot number">
+      <label>Notes</label><textarea id="bl_notes" placeholder="e.g. cabbage + coco manure"></textarea>
+      <button class="btn block" type="submit" style="margin-top:10px;">Record Blend</button>
+    </form>`}
+  </div>
+  <div class="card">
+    <div class="section-title">Closing Notes</div>
+    <textarea id="cl_notes" onblur="handleClosingNotes('${lot.id}')" placeholder="Final notes, total yield, etc.">${esc(lot.closingNotes||'')}</textarea>
+  </div>
+  <div class="card">
+    <div class="section-title">Danger Zone</div>
+    <button class="btn danger block" onclick="handleDeleteLot('${lot.id}')">Delete This Lot Permanently</button>
+  </div>`;
+}
+function handleStatusChange(lotId){
+  const lot=getLot(lotId); const val=document.getElementById('cl_status').value;
+  lot.status = val;
+  if(val==='closed' && !lot.closedDate) lot.closedDate = todayISO();
+  if(val!=='closed') lot.closedDate=null;
+  saveState(); toast('Status updated'); rerender();
+}
+function handleBlend(e, lotId){
+  const lot=getLot(lotId);
+  const target = document.getElementById('bl_target_manual').value.trim() || document.getElementById('bl_target').value;
+  if(!target){ alert('Choose or enter a target lot.'); return; }
+  const date = document.getElementById('bl_date').value||todayISO();
+  const notes = document.getElementById('bl_notes').value.trim();
+  lot.blend = {date, otherLotNumber:target, notes};
+  lot.status='closed'; lot.closedDate=date;
+  const targetLot = STATE.lots.find(l=>l.lotNumber===target);
+  if(targetLot){
+    targetLot.additions = targetLot.additions||[];
+    targetLot.additions.push({id:uid(), date, material:`Blended in from ${lot.lotNumber}`, qty:'', unit:'', source:'', notes});
+  }
+  saveState(); toast('Blend recorded'); rerender();
+}
+function clearBlend(lotId){
+  const lot=getLot(lotId); lot.blend=null; saveState(); rerender();
+}
+function handleClosingNotes(lotId){
+  const lot=getLot(lotId); lot.closingNotes=document.getElementById('cl_notes').value; saveState();
+}
+function handleDeleteLot(lotId){
+  if(!confirm('This permanently deletes the lot and all its records. This cannot be undone. Continue?')) return;
+  STATE.lots = STATE.lots.filter(l=>l.id!==lotId);
+  saveState(); toast('Lot deleted'); nav('#/dashboard');
+}
+
+/* ============================ VIEW: PRINT / EXPORT REPORT ============================ */
+function viewPrint(lot){
+  const c = computeCompliance(lot);
+  const logs = (lot.logs||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const f = STATE.farm;
+  return `
+  <div class="btnrow no-print" style="margin-bottom:12px;">
+    <button class="btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+    <button class="btn secondary" onclick="exportLotCSV('${lot.id}')">⬇ Export CSV</button>
+  </div>
+  <div class="printsheet">
+    <h2>Compost Monitoring Record</h2>
+    <div class="farmline">${esc(f.name)} — ${esc(f.address)}</div>
+    <div class="nopline">Standard: ${esc(f.tempThreshold)}°F (min) for ${esc(f.daysRequired)} days, turned ${esc(f.minTurns)}+ times in that period · WSDA Organic Program input material record</div>
+
+    <div class="printgrid">
+      <div><span class="k">Windrow Lot #</span><br>${esc(lot.lotNumber)}</div>
+      <div><span class="k">Date Started</span><br>${fmtDate(lot.dateStarted)}</div>
+      <div><span class="k">Composting Method</span><br>${esc(lot.method)}</div>
+      <div><span class="k">Location</span><br>${esc(lot.locationNote)||'—'}</div>
+    </div>
+    <div style="margin:8px 0;"><span class="printgrid k">Feedstocks</span><br>
+      ${(lot.feedstocks||[]).map(fs=>`${esc(fs.material)} (${esc(fs.qty)} ${esc(fs.unit)}${fs.source?', '+esc(fs.source):''})`).join('; ') || '—'}
+    </div>
+
+    <div class="section-title">Temperature Monitoring &amp; Turning</div>
+    <div class="tablewrap"><table>
+      <tr><th>Date</th><th class="num">Age (days)</th><th class="num">East</th><th class="num">Middle</th><th class="num">West</th><th class="num">Average</th><th class="num">Turns</th><th>Initials</th><th>Notes</th></tr>
+      ${logs.map(l=>{ const avg=avgOf(l); return `<tr>
+        <td>${fmtDate(l.date)}</td><td class="num">${daysBetween(lot.dateStarted,l.date)+1}</td>
+        <td class="num">${l.tempE||''}</td><td class="num">${l.tempM||''}</td><td class="num">${l.tempW||''}</td>
+        <td class="num"><b>${avg!==null?Math.round(avg*10)/10:''}</b></td><td class="num">${l.turnCount||0}</td>
+        <td>${esc(l.initials)}</td><td>${esc(l.notes)}${l.wateredNote?' (Watered: '+esc(l.wateredNote)+')':''}</td>
+      </tr>`; }).join('') || '<tr><td colspan="9">No readings logged.</td></tr>'}
+    </table></div>
+
+    ${(lot.additions||[]).length ? `<div class="section-title">Additions After Initial Build</div>
+    <div class="tablewrap"><table><tr><th>Date</th><th>Material</th><th class="num">Qty</th><th>Unit</th><th>Source</th><th>Notes</th></tr>
+    ${lot.additions.map(a=>`<tr><td>${fmtDate(a.date)}</td><td>${esc(a.material)}</td><td class="num">${esc(a.qty)}</td><td>${esc(a.unit)}</td><td>${esc(a.source)}</td><td>${esc(a.notes)}</td></tr>`).join('')}
+    </table></div>` : ''}
+
+    ${(lot.distributions||[]).length ? `<div class="section-title">Distribution</div>
+    <div class="tablewrap"><table><tr><th>Date</th><th>Recipient</th><th class="num">Qty</th><th>Unit</th><th>Notes</th></tr>
+    ${lot.distributions.map(d=>`<tr><td>${fmtDate(d.date)}</td><td>${esc(d.recipient)}</td><td class="num">${esc(d.qty)}</td><td>${esc(d.unit)}</td><td>${esc(d.notes)}</td></tr>`).join('')}
+    </table></div>` : ''}
+
+    ${lot.blend ? `<div class="section-title">Blend Record</div><div>Blended into ${esc(lot.blend.otherLotNumber)} on ${fmtDate(lot.blend.date)}. ${esc(lot.blend.notes||'')}</div>` : ''}
+
+    <div class="section-title">Comments &amp; Notes</div>
+    <div>${esc(lot.notes)||'—'}</div>
+    <div>${esc(lot.closingNotes)||''}</div>
+
+    <div class="section-title">Compliance Summary</div>
+    <div><b>Meets time/temperature/turning standard?</b> ${c.status==='compliant'?'YES':'NOT YET / SEE BELOW'}</div>
+    <div>${esc(c.message)}</div>
+    <div><b>Total turnings recorded:</b> ${sumTurns(lot)}</div>
+    <div><b>Status:</b> ${esc(lot.status)}${lot.closedDate?' ('+fmtDate(lot.closedDate)+')':''}</div>
+
+    <div style="margin-top:18px; font-size:11px; color:var(--ink-faint);">Generated ${fmtDate(todayISO())} from the Compost Turning Log app.</div>
+  </div>`;
+}
+function exportLotCSV(lotId){
+  const lot = getLot(lotId);
+  let rows = [['Date','Age (days)','East','Middle','West','Average','Turns','Initials','Notes']];
+  (lot.logs||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(l=>{
+    const avg=avgOf(l);
+    rows.push([l.date, daysBetween(lot.dateStarted,l.date)+1, l.tempE||'', l.tempM||'', l.tempW||'', avg!==null?Math.round(avg*10)/10:'', l.turnCount||0, l.initials||'', l.notes||'']);
+  });
+  const csv = rows.map(r=>r.map(csvEscape).join(',')).join('\n');
+  downloadBlob(`${lot.lotNumber}_log.csv`, 'text/csv', csv);
+}
+
+/* ============================ VIEW: ARCHIVE ============================ */
+function viewArchive(){
+  return `
+  <div class="card">
+    <div class="row2">
+      <div><label>Search Lot #</label><input type="text" id="ar_search" oninput="renderArchiveList()" placeholder="e.g. HUC-B1"></div>
+      <div><label>Status</label><select id="ar_status" onchange="renderArchiveList()">
+        <option value="">All</option><option value="active">Active</option><option value="curing">Curing</option><option value="cured">Cured</option><option value="sold_out">Sold out</option><option value="closed">Closed</option>
+      </select></div>
+    </div>
+  </div>
+  <div id="archiveList"></div>
+  `;
+}
+function renderArchiveList(){
+  const search = (document.getElementById('ar_search')?.value||'').toLowerCase();
+  const status = document.getElementById('ar_status')?.value||'';
+  let lots = STATE.lots.slice().sort((a,b)=>b.dateStarted.localeCompare(a.dateStarted));
+  if(search) lots = lots.filter(l=>l.lotNumber.toLowerCase().includes(search));
+  if(status) lots = lots.filter(l=>l.status===status);
+  const el = document.getElementById('archiveList');
+  if(!el) return;
+  el.innerHTML = lots.length ? lots.map(lotCard).join('') : '<div class="empty">No lots match.</div>';
+}
+
+/* ============================ VIEW: SETTINGS ============================ */
+function viewSettings(){
+  const f = STATE.farm, c = STATE.codes;
+  return `
+  <div class="card">
+    <div class="section-title">Farm Info</div>
+    <label>Farm Name</label><input type="text" id="st_name" value="${esc(f.name)}" onblur="updateFarmField('name',this.value)">
+    <label>Address</label><input type="text" id="st_addr" value="${esc(f.address)}" onblur="updateFarmField('address',this.value)">
+    <label>Default Initials</label><input type="text" id="st_init" value="${esc(f.defaultInitials)}" onblur="updateFarmField('defaultInitials',this.value)">
+    <label>Default Composting Method</label><input type="text" id="st_method" value="${esc(f.method)}" onblur="updateFarmField('method',this.value)">
+  </div>
+
+  <div class="card">
+    <div class="section-title">NOP / WSDA Standard</div>
+    <div class="row3">
+      <div><label>Temp (°F)</label><input type="number" value="${esc(f.tempThreshold)}" onblur="updateFarmField('tempThreshold',this.value)"></div>
+      <div><label>Days</label><input type="number" value="${esc(f.daysRequired)}" onblur="updateFarmField('daysRequired',this.value)"></div>
+      <div><label>Min Turns</label><input type="number" value="${esc(f.minTurns)}" onblur="updateFarmField('minTurns',this.value)"></div>
+    </div>
+    <div class="hint">Defaults match the standard noted on your original NOP monitoring form (131°F / 15 days / 5 turns). Adjust if your certifier specifies otherwise.</div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Lot Number Codes</div>
+    ${codeListEditor('compostTypes','Compost Types')}
+    ${codeListEditor('farmLetters','Farm Letters')}
+    ${codeListEditor('fieldNumbers','Field Numbers')}
+    <label style="margin-top:14px;">Windrow Letters</label>
+    <input type="text" value="${c.windrowLetters.join(', ')}" onblur="updateWindrowLetters(this.value)">
+    <div class="hint">Comma-separated, e.g. A, B, C, D, E, F, G, H — A is your southernmost row.</div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Standard Recipes (reference)</div>
+    ${STATE.recipes.map(r=>`<div class="flexrow" style="margin-bottom:6px;"><div><b>${esc(r.name)}</b><div class="hint">${esc(r.notes)}</div></div><span class="del-x" onclick="deleteRecipe('${r.id}')">✕</span></div>`).join('')}
+    <form onsubmit="handleAddRecipe(event); return false;">
+      <div class="row2"><input type="text" id="rc_name" placeholder="Name"><input type="text" id="rc_notes" placeholder="Notes / mix"></div>
+      <button class="btn small secondary" type="submit" style="margin-top:8px;">+ Add Recipe</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Backup &amp; Restore</div>
+    <div class="hint" style="margin-bottom:8px;">All data lives only on this device. Export a backup regularly — especially before a phone change or iOS update.</div>
+    <div class="btnrow">
+      <button class="btn secondary" onclick="exportBackup()">⬇ Export Backup (JSON)</button>
+      <button class="btn secondary" onclick="exportAllCSV()">⬇ Export All Lots (CSV)</button>
+    </div>
+    <label style="margin-top:12px;">Restore from Backup</label>
+    <input type="file" id="restoreFile" accept="application/json" onchange="importBackup(this)">
+    <div class="hint">⚠️ Restoring replaces all current data on this device.</div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">About</div>
+    <div class="hint">This app stores everything locally in this browser via localStorage — nothing is sent anywhere, and it works fully offline once loaded. Compliance status is calculated automatically from your logged readings as decision support; it is not an official certification determination. Export backups regularly.</div>
+  </div>`;
+}
+function codeListEditor(key, title){
+  const list = STATE.codes[key];
+  return `<label>${title}</label>
+    ${list.map((o,i)=>`<div class="row2" style="margin-bottom:6px;"><input type="text" value="${esc(o.code)}" onblur="updateCode('${key}',${i},'code',this.value)" placeholder="Code"><div class="flexrow"><input type="text" value="${esc(o.label)}" onblur="updateCode('${key}',${i},'label',this.value)" placeholder="Label" style="flex:1;"><span class="del-x" onclick="deleteCode('${key}',${i})">✕</span></div></div>`).join('')}
+    <button type="button" class="btn small secondary" onclick="addCode('${key}')">+ Add</button>`;
+}
+function updateFarmField(field,val){
+  if(['tempThreshold','daysRequired','minTurns'].includes(field)) val = Number(val)||STATE.farm[field];
+  STATE.farm[field]=val; saveState(); toast('Saved');
+}
+function updateCode(key,i,field,val){ STATE.codes[key][i][field]=val; saveState(); }
+function addCode(key){ STATE.codes[key].push({code:'',label:''}); saveState(); rerender(); }
+function deleteCode(key,i){ STATE.codes[key].splice(i,1); saveState(); rerender(); }
+function updateWindrowLetters(val){
+  STATE.codes.windrowLetters = val.split(',').map(s=>s.trim()).filter(Boolean);
+  saveState(); toast('Saved');
+}
+function handleAddRecipe(e){
+  const name=document.getElementById('rc_name').value.trim();
+  if(!name) return;
+  STATE.recipes.push({id:uid(), name, notes:document.getElementById('rc_notes').value.trim()});
+  saveState(); rerender();
+}
+function deleteRecipe(id){ STATE.recipes = STATE.recipes.filter(r=>r.id!==id); saveState(); rerender(); }
+
+function exportBackup(){
+  downloadBlob(`compost-log-backup_${todayISO()}.json`, 'application/json', JSON.stringify(STATE, null, 2));
+}
+function exportAllCSV(){
+  let rows=[['Lot Number','Status','Date Started','Method','Location','Total Turns','Total Distributed','Compliance Status']];
+  STATE.lots.forEach(lot=>{
+    const c=computeCompliance(lot);
+    rows.push([lot.lotNumber, lot.status, lot.dateStarted, lot.method, lot.locationNote||'', sumTurns(lot), (lot.distributions||[]).reduce((s,d)=>s+(Number(d.qty)||0),0), c.status]);
+  });
+  const csv = rows.map(r=>r.map(csvEscape).join(',')).join('\n');
+  downloadBlob(`compost-lots-overview_${todayISO()}.csv`, 'text/csv', csv);
+}
+function importBackup(input){
+  const file = input.files[0]; if(!file) return;
+  if(!confirm('This will replace all current data on this device with the backup file. Continue?')){ input.value=''; return; }
+  const reader = new FileReader();
+  reader.onload = function(){
+    try{
+      const data = JSON.parse(reader.result);
+      if(!data.lots || !data.farm){ alert('This file does not look like a valid backup.'); return; }
+      STATE = data; saveState(); toast('Backup restored'); nav('#/dashboard'); rerender();
+    }catch(err){ alert('Could not read this file: '+err.message); }
+  };
+  reader.readAsText(file);
+}
+
+/* ============================ SERVICE WORKER ============================ */
+function registerSW(){
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{ /* offline-first install will retry */ });
+  }
+}
+</script>
+</body>
+</html>
